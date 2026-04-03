@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase/supabase"
+import { useStoriesStore } from "@/stores/storiesStore"
 
 const AuthContext = createContext({})
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   async function signOut() {
+    useStoriesStore.getState().reset()
     await supabase.auth.signOut()
   }
 

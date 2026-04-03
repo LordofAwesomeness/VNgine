@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 
 export default function Dashboard() {
   const { user, signOut } = useAuth()
-  const { stories, loading, error, createStory, renameStory, deleteStory } = useStories()
+  const { stories, loading, hasFetched, error, createStory, renameStory, deleteStory } = useStories()
   const [editingId, setEditingId] = useState(null)
   const [editingTitle, setEditingTitle] = useState("")
   const navigate = useNavigate()
@@ -52,7 +52,7 @@ export default function Dashboard() {
 
         {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
 
-        {loading ? (
+        {!hasFetched ? (
           <p className="text-gray-400 text-sm">Loading...</p>
         ) : stories.length === 0 ? (
           <div className="border border-dashed border-gray-700 rounded-xl p-16 text-center">
