@@ -2,10 +2,31 @@ import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useStory } from "@/hooks/useStory"
 import { useScenes } from "@/hooks/useScenes"
+import { useChoices } from "@/hooks/useChoices"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
+
+function ChoiceLabelInput({ choice, onSave }) {
+  const [value, setValue] = useState(choice.label)
+
+  useEffect(() => {
+    setValue(choice.label)
+  }, [choice.label])
+
+  return (
+    <Input
+      value={value}
+      onChange={e => setValue(e.target.value)}
+      onBlur={() => { if (value !== choice.label) onSave(value) }}
+      placeholder="Choice text..."
+      className="bg-gray-900 border-gray-700 flex-1"
+    />
+  )
+}
 
 export default function Editor() {
   const { id } = useParams()
@@ -17,6 +38,8 @@ export default function Editor() {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState("")
   const [draft, setDraft] = useState(null)
+
+  const { choices, error: choicesError, createChoice, updateChoice, deleteChoice } = useChoices(selectedSceneId)
 
   // Auto-select first scene once scenes load
   useEffect(() => {
@@ -283,6 +306,93 @@ export default function Editor() {
                     className="mt-2 h-36 w-full rounded-lg object-cover border border-gray-700"
                   />
                 )}
+              </div>
+
+              <Separator className="bg-gray-800" />
+
+              {/* Continue to */}
+              <div className="space-y-1.5">
+                <Label>Continue to</Label>
+                <Select
+                  value={draft.next_scene_id ?? ""}
+                  onValueChange={value => {
+                    const next = value || null
+                    handleFieldChange("next_scene_id", next)
+                    updateScene(selectedSceneId, { next_scene_id: next })
+                  }}
+                >
+                  <SelectTrigger className="bg-gray-900 border-gray-700">
+                    <SelectValue placeholder="End story" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {scenes.filter(s => s.id !== selectedSceneId).map(scene => (
+                      <SelectItem key={scene.id} value={scene.id}>
+                        {scene.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-gray-500 text-xs">
+                  Where this scene leads when the player continues. Leave blank to end the story.
+                </p>
+              </div>
+
+              <Separator className="bg-gray-800" />
+
+              {/* Choices */}
+              <div className="space-y-3">
+                <Label>Choices</Label>
+                <p className="text-gray-500 text-xs">
+                  Optional. If set, the player picks a choice instead of continuing automatically.
+                  Each choice can lead to a different scene.
+                </p>
+
+                {choicesError && (
+                  <p className="text-red-400 text-sm">{choicesError}</p>
+                )}
+
+                {choices.map(choice => (
+                  <div key={choice.id} className="flex items-center gap-2">
+                    <ChoiceLabelInput
+                      choice={choice}
+                      onSave={label => updateChoice(choice.id, { label })}
+                    />
+                    <span className="text-gray-500 text-sm shrink-0">→</span>
+                    <Select
+                      value={choice.target_scene_id ?? ""}
+                      onValueChange={value =>
+                        updateChoice(choice.id, { target_scene_id: value || null })
+                      }
+                    >
+                      <SelectTrigger className="bg-gray-900 border-gray-700 w-44 shrink-0">
+                        <SelectValue placeholder="Select scene..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {scenes.map(scene => (
+                          <SelectItem key={scene.id} value={scene.id}>
+                            {scene.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <button
+                      onClick={() => deleteChoice(choice.id)}
+                      className="flex items-center justify-center w-8 h-8 shrink-0 text-gray-500 hover:text-red-400 transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={choices.length >= 4}
+                  onClick={createChoice}
+                  className="mt-1"
+                >
+                  + Add Choice
+                </Button>
               </div>
             </div>
           )}

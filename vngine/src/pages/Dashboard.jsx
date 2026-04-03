@@ -5,11 +5,29 @@ import { useStories } from "@/hooks/useStories"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+function ConfirmDialog({ open, title, description, onConfirm, onCancel }) {
+  if (!open) return null
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 9999 }}>
+      <div className="absolute inset-0 bg-black/80" onClick={onCancel} />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-gray-900 border border-gray-700 rounded-2xl p-6 text-white text-left">
+        <h2 className="text-lg font-medium mb-2">{title}</h2>
+        <p className="text-sm text-gray-400 mb-6">{description}</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button variant="destructive" onClick={onConfirm}>Delete</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Dashboard() {
   const { user, signOut } = useAuth()
-  const { stories, loading, hasFetched, error, createStory, renameStory, deleteStory } = useStories()
+  const { stories, hasFetched, error, createStory, renameStory, deleteStory } = useStories()
   const [editingId, setEditingId] = useState(null)
   const [editingTitle, setEditingTitle] = useState("")
+  const [storyToDelete, setStoryToDelete] = useState(null)
   const navigate = useNavigate()
 
   async function handleCreateStory() {
@@ -25,6 +43,11 @@ export default function Dashboard() {
   async function commitRename(id) {
     if (editingTitle.trim()) await renameStory(id, editingTitle.trim())
     setEditingId(null)
+  }
+
+  async function confirmDelete() {
+    if (storyToDelete) await deleteStory(storyToDelete.id)
+    setStoryToDelete(null)
   }
 
   return (
@@ -94,22 +117,22 @@ export default function Dashboard() {
                     variant="ghost"
                     size="sm"
                     onClick={() => startRename(story)}
-                    className="text-gray-400 hover:text-white text-xs"
+                    className="text-gray-400 hover:text-white text-xs px-3"
                   >
                     Rename
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => deleteStory(story.id)}
-                    className="text-red-400 hover:text-red-300 text-xs"
+                    onClick={() => setStoryToDelete(story)}
+                    className="text-red-400 hover:text-red-300 text-xs px-3"
                   >
                     Delete
                   </Button>
                   <Button
                     size="sm"
                     onClick={() => navigate(`/editor/${story.id}`)}
-                    className="text-xs"
+                    className="text-xs px-3"
                   >
                     Open
                   </Button>
@@ -119,6 +142,14 @@ export default function Dashboard() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        open={!!storyToDelete}
+        title={`Delete "${storyToDelete?.title}"?`}
+        description="This will permanently delete the story and all its scenes and choices. This cannot be undone."
+        onConfirm={confirmDelete}
+        onCancel={() => setStoryToDelete(null)}
+      />
     </div>
   )
 }
